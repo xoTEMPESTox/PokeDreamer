@@ -8,33 +8,42 @@
   <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta name="description" content="PokéDreamer v1: VAE + GRU dynamics model with MPC lookahead planner for Pokémon Red. Full technical documentation with architecture details and experimental results." />
+  <!--HEAD-SHARED-->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/style.css?v=1.4" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/style.css?v=2.0" />
   <script>
     (function() {
-      const theme = localStorage.getItem('theme') || 'light';
+      const theme = localStorage.getItem('theme') || 'dark';
       document.documentElement.setAttribute('data-theme', theme);
+      // initial states for entrance animations apply only when motion is allowed (main.js removes this if GSAP is missing)
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
     })();
   </script>
+  <script defer src="assets/vendor/gsap.min.js"></script>
+  <script defer src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script defer src="assets/vendor/ogl.min.js"></script>
+  <script defer src="assets/main.js?v=2.0"></script>
+  <!--/HEAD-SHARED-->
 </head>
 <body>
-  <!-- Navigation -->
   <nav id="navbar" class="navbar">
     <div class="nav-container">
       <a href="index.html" class="nav-brand">
-        <span class="nav-logo">⚡</span>
+        <img class="nav-logo" src="assets/favicon.svg" alt="" width="22" height="22" />
         <span>PokéDreamer</span>
       </a>
       <ul class="nav-links" id="navLinks">
         <li><a href="index.html" class="nav-link">Home</a></li>
         <li><a href="v1.html" class="nav-link active">v1 - VAE+GRU</a></li>
         <li><a href="v2.html" class="nav-link">v2 - RSSM</a></li>
-        <li><a href="v3.html" class="nav-link">v3 - In progress</a></li>
+        <li><a href="v3.html" class="nav-link">v3 - Diffusion</a></li>
+        <li><a href="harness.html" class="nav-link">Game Harness</a></li>
         <li><a href="api.html" class="nav-link">Code Reference</a></li>
-        <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" class="nav-link">Case Study</a></li>
-        <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" class="nav-link nav-cta">
+        <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener" class="nav-link">Case Study</a></li>
+        <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener" class="nav-link nav-cta">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
           GitHub
         </a></li>
@@ -43,26 +52,28 @@
         <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
         <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
       </button>
-      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-controls="navLinks" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
     </div>
   </nav>
 
   <!-- Page Hero -->
-  <div class="page-hero">
+  <div class="page-hero page-v1" data-field>
     <div class="container page-hero-content">
-      <div class="breadcrumb">
+      <div class="breadcrumb" data-intro>
         <a href="index.html">Home</a>
         <span class="breadcrumb-sep">›</span>
         <span>v1 - VAE + GRU MPC Planner</span>
       </div>
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px;" data-intro>
         <span class="version-badge v1-badge">Completed &amp; Archived ✓</span>
         <span style="font-size:0.8rem; color:var(--text-muted); font-family:var(--font-mono);">v1/</span>
       </div>
-      <h1 class="page-title">
+      <h1 class="page-title" data-intro>
         <span class="gradient-text">v1: VAE + GRU</span><br>MPC Planner
       </h1>
-      <p class="page-subtitle">
+      <p class="page-subtitle" data-intro>
         The first generation world model - a Variational Autoencoder compressing Game Boy frames to 32-dimensional continuous latents, paired with a GRU dynamics model and a lookahead MPC planner that reasons about imagined futures.
       </p>
     </div>
@@ -88,7 +99,7 @@
         <div class="sidebar-title">Reference</div>
         <a href="#hyperparams" class="sidebar-link">Hyperparameters</a>
         <a href="#state-schema" class="sidebar-link">State Schema</a>
-        <a href="v2.html" class="sidebar-link" style="color:var(--accent-light);">→ Next: v2 RSSM</a>
+        <a href="v2.html" class="sidebar-link">→ Next: v2 RSSM</a>
       </nav>
     </aside>
 
@@ -176,7 +187,7 @@ batch_size:    128</code></pre>
       </div>
 
       <figure class="glass-card">
-        <img src="assets/v1/vae_reconstructions.png" alt="Real 40x36 frames from held-out episodes and their v1 VAE reconstructions from the 32-dim latent" class="img-pixelated" loading="lazy" />
+        <img src="assets/v1/vae_reconstructions.png" alt="Real 40x36 frames from held-out episodes and their v1 VAE reconstructions from the 32-dim latent" class="img-pixelated" loading="lazy" width="1470" height="496" decoding="async" />
         <figcaption>
           Real 40x36 frames from held-out episodes (top) and their v1 VAE reconstructions from the 32-dim latent (bottom).
         </figcaption>
@@ -234,7 +245,7 @@ batch_size:    128</code></pre>
       </div>
 
       <figure class="glass-card">
-        <img src="assets/v1/imagination_vs_real.gif" alt="v1 imagination vs the real emulator from the same start" class="img-pixelated" loading="lazy" />
+        <video data-autoplay muted loop playsinline preload="none" poster="assets/v1/imagination_vs_real_poster.png" src="assets/v1/imagination_vs_real.mp4" width="968" height="512" aria-label="v1 imagination vs the real emulator from the same start"></video>
         <figcaption>
           v1 imagination vs the real emulator from the same start: the 40x36 VAE + GRU model loses detail quickly.
         </figcaption>
@@ -276,7 +287,7 @@ Execute first action of best sequence via frozen PPO</code></pre>
       </p>
 
       <figure class="glass-card">
-        <img src="assets/v1/planner_navigation.gif" alt="v1 MPC planner: real emulator and best imagined lookahead" class="img-pixelated" loading="lazy" />
+        <video data-autoplay muted loop playsinline preload="none" poster="assets/v1/planner_navigation_poster.png" src="assets/v1/planner_navigation.mp4" width="822" height="436" aria-label="v1 MPC planner: real emulator and best imagined lookahead"></video>
         <figcaption>
           v1 MPC planner: the real emulator (left) and the best imagined lookahead (right) at each decision.
         </figcaption>
@@ -332,8 +343,11 @@ Execute first action of best sequence via frozen PPO</code></pre>
       <p>
         This is the key ablation. Over 15,536 held-out trajectories of length 29, we compare the scheduled sampling model vs. the pure teacher forcing ablation as both are rolled out autoregressively.
       </p>
+      <div class="chart-container">
+        <div class="chart" id="driftChart" data-table="v1-drift-table" data-cols="3,4" data-names="Scheduled Sampling (SS)|Teacher Forcing (TF)" data-ylabel="Tile Error (Manhattan)" data-ymax="12.5" data-decimals="1" data-xprefix="Step " data-label="Line chart of tile error against rollout step: scheduled sampling stays near 4 tiles, teacher forcing rises to 11.63 tiles at step 29"></div>
+      </div>
       <div class="table-wrapper">
-        <table class="data-table">
+        <table class="data-table" id="v1-drift-table">
           <thead>
             <tr><th>Step k</th><th>SS Latent MSE</th><th>TF Latent MSE</th><th>SS Tile Error</th><th>TF Tile Error</th><th>Ratio</th></tr>
           </thead>
@@ -413,12 +427,49 @@ action ∈ {UP=0, DOWN=1, LEFT=2, RIGHT=3, A=4, B=5, START=6, SELECT=7}</code></
   <!-- Footer -->
   <footer class="footer">
     <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <span class="footer-logo"><img src="assets/favicon.svg" alt="" width="32" height="32" />PokéDreamer</span>
+          <p class="footer-tagline">Dreams the game. Learns to walk in the dream. Plays for real.</p>
+          <p>Model-Based RL in Pokémon Red - Research-grade, educational use only. No ROM files included.</p>
+        </div>
+        <div class="footer-links-grid">
+          <div class="footer-col">
+            <h4>Documentation</h4>
+            <ul>
+              <li><a href="index.html">Home</a></li>
+              <li><a href="v1.html">v1 - VAE+GRU</a></li>
+              <li><a href="v2.html">v2 - RSSM</a></li>
+              <li><a href="v3.html">v3 - Diffusion</a></li>
+              <li><a href="harness.html">Game Harness</a></li>
+              <li><a href="api.html">Code Reference</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Resources</h4>
+            <ul>
+              <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener">Case Study</a></li>
+              <li><a href="https://huggingface.co/xxxTEMPESTxxx/PokeDreamer" target="_blank" rel="noopener">HF Models</a></li>
+              <li><a href="https://huggingface.co/datasets/xxxTEMPESTxxx/PokeDreamer" target="_blank" rel="noopener">HF Dataset</a></li>
+              <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener">GitHub</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Related</h4>
+            <ul>
+              <li><a href="https://danijar.com/project/dreamerv3/" target="_blank" rel="noopener">DreamerV3</a></li>
+              <li><a href="https://github.com/Baekalfen/PyBoy" target="_blank" rel="noopener">PyBoy</a></li>
+              <li><a href="https://diamond-wm.github.io/" target="_blank" rel="noopener">DIAMOND</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
       <div class="footer-bottom">
-        <p>⚡ PokéDreamer · By <a href="https://github.com/xoTEMPESTox" target="_blank">@xoTEMPESTox</a> · Research-grade, educational use only</p>
+        <p>By <a href="https://github.com/xoTEMPESTox" target="_blank" rel="noopener">@xoTEMPESTox</a> · Research-grade project · Educational use only</p>
+        <p><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener">Case Study</a> · <a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener">GitHub</a></p>
       </div>
     </div>
   </footer>
 
-  <script src="assets/main.js"></script>
 </body>
 </html>

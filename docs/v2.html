@@ -8,29 +8,42 @@
   <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta name="description" content="PokéDreamer v2: Discrete RSSM world model at native 160×144 Game Boy resolution. Full architecture documentation, training details, and experimental results." />
+  <!--HEAD-SHARED-->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/style.css?v=1.4" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/style.css?v=2.0" />
   <script>
     (function() {
-      const theme = localStorage.getItem('theme') || 'light';
+      const theme = localStorage.getItem('theme') || 'dark';
       document.documentElement.setAttribute('data-theme', theme);
+      // initial states for entrance animations apply only when motion is allowed (main.js removes this if GSAP is missing)
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
     })();
   </script>
+  <script defer src="assets/vendor/gsap.min.js"></script>
+  <script defer src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script defer src="assets/vendor/ogl.min.js"></script>
+  <script defer src="assets/main.js?v=2.0"></script>
+  <!--/HEAD-SHARED-->
 </head>
 <body>
   <nav id="navbar" class="navbar">
     <div class="nav-container">
-      <a href="index.html" class="nav-brand"><span class="nav-logo">⚡</span><span>PokéDreamer</span></a>
+      <a href="index.html" class="nav-brand">
+        <img class="nav-logo" src="assets/favicon.svg" alt="" width="22" height="22" />
+        <span>PokéDreamer</span>
+      </a>
       <ul class="nav-links" id="navLinks">
         <li><a href="index.html" class="nav-link">Home</a></li>
         <li><a href="v1.html" class="nav-link">v1 - VAE+GRU</a></li>
         <li><a href="v2.html" class="nav-link active">v2 - RSSM</a></li>
-        <li><a href="v3.html" class="nav-link">v3 - In progress</a></li>
+        <li><a href="v3.html" class="nav-link">v3 - Diffusion</a></li>
+        <li><a href="harness.html" class="nav-link">Game Harness</a></li>
         <li><a href="api.html" class="nav-link">Code Reference</a></li>
-        <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" class="nav-link">Case Study</a></li>
-        <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" class="nav-link nav-cta">
+        <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener" class="nav-link">Case Study</a></li>
+        <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener" class="nav-link nav-cta">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
           GitHub
         </a></li>
@@ -39,25 +52,27 @@
         <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
         <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
       </button>
-      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-controls="navLinks" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
     </div>
   </nav>
 
-  <div class="page-hero">
+  <div class="page-hero page-v2" data-field>
     <div class="container page-hero-content">
-      <div class="breadcrumb">
+      <div class="breadcrumb" data-intro>
         <a href="index.html">Home</a>
         <span class="breadcrumb-sep">›</span>
         <span>v2 - Discrete RSSM</span>
       </div>
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px;" data-intro>
         <span class="version-badge v2-badge">Completed &amp; Archived ✓</span>
         <span style="font-size:0.8rem; color:var(--text-muted); font-family:var(--font-mono);">v2/ · legacy/v2/src/models.py</span>
       </div>
-      <h1 class="page-title">
+      <h1 class="page-title" data-intro>
         <span class="gradient-text">v2: Discrete RSSM</span><br>World Model
       </h1>
-      <p class="page-subtitle">
+      <p class="page-subtitle" data-intro>
         The major leap - native 160×144 Game Boy resolution, a 4-layer Residual CNN, and a full Recurrent State-Space Model with 32×32 discrete categorical latents. The RSSM's prior enables pure imagination rollouts at pixel fidelity.
       </p>
     </div>
@@ -82,7 +97,7 @@
         <div class="sidebar-title">Reference</div>
         <a href="#hyperparams" class="sidebar-link">Hyperparameters</a>
         <a href="#checkpoints" class="sidebar-link">Checkpoints</a>
-        <a href="v3.html" class="sidebar-link" style="color:var(--gold-light);">→ Next: v3 Roadmap</a>
+        <a href="v3.html" class="sidebar-link">→ Next: v3 Roadmap</a>
       </nav>
     </aside>
 
@@ -323,7 +338,7 @@ sigmoid → output in [0, 1]</code></pre>
       <h2 id="results">Training Results</h2>
       <p>Training was run for <strong>4 epochs</strong> (approx. 50 min/epoch on RTX GPU), batch size 64, sequence length 15:</p>
       <div class="table-wrapper">
-        <table class="data-table">
+        <table class="data-table" id="rssm-results-table">
           <thead>
             <tr><th>Epoch</th><th>Train Loss</th><th>Train Recon</th><th>Train KL</th><th>Val Loss</th><th>Val Recon</th><th>Val KL</th></tr>
           </thead>
@@ -336,7 +351,7 @@ sigmoid → output in [0, 1]</code></pre>
         </table>
       </div>
       <div class="chart-container">
-        <canvas id="rssmChart" width="800" height="280"></canvas>
+        <div class="chart" id="rssmChart" data-table="rssm-results-table" data-cols="2,5" data-names="Train Recon|Val Recon" data-ylabel="Reconstruction Loss" data-ymax="0.17" data-decimals="3" data-xprefix="Epoch " data-best="1,3" data-label="Line chart of train and validation reconstruction loss over 4 epochs; best validation reconstruction 0.1003 at epoch 4"></div>
       </div>
       <p>
         Reconstruction loss steadily decreases across epochs. The best checkpoint (epoch 4, val recon = <strong>0.1003</strong>) demonstrates pixel-level world modeling at native Game Boy resolution. KL divergence fluctuates - a known challenge with categorical RSSM training as the discrete latent space balances expressiveness vs. compressibility.
@@ -348,7 +363,7 @@ sigmoid → output in [0, 1]</code></pre>
       </p>
 
       <figure class="glass-card">
-        <img src="assets/v2/rssm_reconstruction_epoch1.png" alt="v2 reconstructions after epoch 1: real frames and ghosted average reconstructions" class="img-pixelated" loading="lazy" />
+        <img src="assets/v2/rssm_reconstruction_epoch1.png" alt="v2 reconstructions after epoch 1: real frames and ghosted average reconstructions" class="img-pixelated" loading="lazy" width="320" height="576" decoding="async" />
         <figcaption>
           v2 reconstructions after epoch 1: real frames (left) and ghosted average reconstructions (right), the sign of the collapsed latent.
         </figcaption>
@@ -369,7 +384,7 @@ python legacy/v2/scripts/generate_demo_video_v2.py \
       <p>The output MP4 shows left panel (real emulator stepping actions) vs. right panel (RSSM prior imagination of the same action sequence).</p>
 
       <figure class="glass-card">
-        <img src="assets/v2/rssm_imagination_vs_real.gif" alt="v2 discrete RSSM: real emulator vs imagined future" class="img-pixelated" loading="lazy" />
+        <video data-autoplay muted loop playsinline preload="none" poster="assets/v2/rssm_imagination_vs_real_poster.png" src="assets/v2/rssm_imagination_vs_real.mp4" width="902" height="460" aria-label="v2 discrete RSSM: real emulator vs imagined future"></video>
         <figcaption>
           v2 discrete RSSM: real emulator (left) vs imagined future (right). Imagined frames lose structure within a few steps (posterior collapse).
         </figcaption>
@@ -423,14 +438,52 @@ hardware:
     </main>
   </div>
 
+  <!-- Footer -->
   <footer class="footer">
     <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <span class="footer-logo"><img src="assets/favicon.svg" alt="" width="32" height="32" />PokéDreamer</span>
+          <p class="footer-tagline">Dreams the game. Learns to walk in the dream. Plays for real.</p>
+          <p>Model-Based RL in Pokémon Red - Research-grade, educational use only. No ROM files included.</p>
+        </div>
+        <div class="footer-links-grid">
+          <div class="footer-col">
+            <h4>Documentation</h4>
+            <ul>
+              <li><a href="index.html">Home</a></li>
+              <li><a href="v1.html">v1 - VAE+GRU</a></li>
+              <li><a href="v2.html">v2 - RSSM</a></li>
+              <li><a href="v3.html">v3 - Diffusion</a></li>
+              <li><a href="harness.html">Game Harness</a></li>
+              <li><a href="api.html">Code Reference</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Resources</h4>
+            <ul>
+              <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener">Case Study</a></li>
+              <li><a href="https://huggingface.co/xxxTEMPESTxxx/PokeDreamer" target="_blank" rel="noopener">HF Models</a></li>
+              <li><a href="https://huggingface.co/datasets/xxxTEMPESTxxx/PokeDreamer" target="_blank" rel="noopener">HF Dataset</a></li>
+              <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener">GitHub</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Related</h4>
+            <ul>
+              <li><a href="https://danijar.com/project/dreamerv3/" target="_blank" rel="noopener">DreamerV3</a></li>
+              <li><a href="https://github.com/Baekalfen/PyBoy" target="_blank" rel="noopener">PyBoy</a></li>
+              <li><a href="https://diamond-wm.github.io/" target="_blank" rel="noopener">DIAMOND</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
       <div class="footer-bottom">
-        <p>⚡ PokéDreamer · By <a href="https://github.com/xoTEMPESTox" target="_blank">@xoTEMPESTox</a> · Research-grade, educational use only</p>
+        <p>By <a href="https://github.com/xoTEMPESTox" target="_blank" rel="noopener">@xoTEMPESTox</a> · Research-grade project · Educational use only</p>
+        <p><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener">Case Study</a> · <a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener">GitHub</a></p>
       </div>
     </div>
   </footer>
 
-  <script src="assets/main.js"></script>
 </body>
 </html>

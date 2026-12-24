@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokéDreamer Game Harness: System 1 / System 2</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="description" content="The PokéDreamer game harness: a System 2 planner picks the next goal from game memory, every decision is validated, and System 1 walks it with navigation policies trained only in the world model's imagination." />
+  <!--HEAD-SHARED-->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/style.css?v=2.0" />
+  <script>
+    (function() {
+      const theme = localStorage.getItem('theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      // initial states for entrance animations apply only when motion is allowed (main.js removes this if GSAP is missing)
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+    })();
+  </script>
+  <script defer src="assets/vendor/gsap.min.js"></script>
+  <script defer src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script defer src="assets/vendor/ogl.min.js"></script>
+  <script defer src="assets/main.js?v=2.0"></script>
+  <!--/HEAD-SHARED-->
+</head>
+<body>
+  <nav id="navbar" class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">
+        <img class="nav-logo" src="assets/favicon.svg" alt="" width="22" height="22" />
+        <span>PokéDreamer</span>
+      </a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html" class="nav-link">Home</a></li>
+        <li><a href="v1.html" class="nav-link">v1 - VAE+GRU</a></li>
+        <li><a href="v2.html" class="nav-link">v2 - RSSM</a></li>
+        <li><a href="v3.html" class="nav-link">v3 - Diffusion</a></li>
+        <li><a href="harness.html" class="nav-link active">Game Harness</a></li>
+        <li><a href="api.html" class="nav-link">Code Reference</a></li>
+        <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener" class="nav-link">Case Study</a></li>
+        <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener" class="nav-link nav-cta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+          GitHub
+        </a></li>
+      </ul>
+      <button id="themeToggle" class="theme-toggle" aria-label="Toggle Theme">
+        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-controls="navLinks" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="page-hero page-v3" data-field>
+    <div class="container page-hero-content">
+      <div class="breadcrumb" data-intro>
+        <a href="index.html">Home</a>
+        <span class="breadcrumb-sep">›</span>
+        <a href="v3.html">v3 - Diffusion</a>
+        <span class="breadcrumb-sep">›</span>
+        <span>Game Harness</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px;" data-intro>
+        <span class="version-badge v3-badge">Measured ✓</span>
+        <span style="font-size:0.8rem; color:var(--text-muted); font-family:var(--font-mono);">lab/agent/</span>
+      </div>
+      <h1 class="page-title" data-intro>
+        <span class="title-accent">Game Harness</span><br>One plans. One walks.
+      </h1>
+      <p class="page-subtitle" data-intro>
+        System 2 picks the next goal from the game's memory. System 1 carries it out with walking skills trained only inside the world model's imagination. Together they win the Boulder Badge in the real game in 10 of 10 runs.
+      </p>
+    </div>
+  </div>
+
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <nav class="sidebar-nav">
+        <div class="sidebar-title">Game Harness</div>
+        <a href="#overview" class="sidebar-link active">Overview</a>
+        <a href="#structure" class="sidebar-link">How it is built</a>
+        <a href="#loop" class="sidebar-link">One decision, step by step</a>
+        <a href="#learned" class="sidebar-link">What is learned</a>
+        <a href="#full-harness" class="sidebar-link">Full harness result</a>
+        <a href="#bakeoff" class="sidebar-link">Six local LLMs as planner</a>
+        <a href="#legs" class="sidebar-link">The ten walking skills</a>
+        <div class="sidebar-title">Details</div>
+        <a href="#caveats" class="sidebar-link">Caveats</a>
+        <a href="#reproduce" class="sidebar-link">Reproduce</a>
+        <a href="v3.html" class="sidebar-link">← v3 - Diffusion</a>
+      </nav>
+    </aside>
+
+    <main class="docs-content prose">
+
+      <h2 id="overview">Overview</h2>
+      <p>
+        The harness splits playing the game into two jobs. <strong>System 2</strong> is the slow, deliberate half: it looks at the game's memory and chooses what to do next (grind, heal, travel, or enter the gym). <strong>System 1</strong> is the fast half: it presses the buttons that carry that choice out. Every System 2 decision is checked against game memory before anything is pressed, and System 2 can call tools including Pokédex lookup and guide search over Bulbapedia (<code>lab/agent/web_search.py</code>).
+      </p>
+      <p>
+        The task is the first gym: starting from Charmander L8 in Viridian City, earn the Boulder Badge (defeating Gym Leader Brock) in the real Game Boy emulator with no human input.
+      </p>
+
+      <div class="gifs-grid" style="grid-template-columns: 1fr; max-width: 760px;">
+        <figure class="glass-card">
+          <video data-autoplay muted loop playsinline preload="none" poster="assets/v3/showcase_harness_llm_poster.jpg" src="assets/v3/showcase_harness_llm.mp4" width="1280" height="720"></video>
+          <figcaption>LLM System 2 planner live in the real game: sub-goals chosen from RAM state, every decision validated, System 1 policies executing each leg.</figcaption>
+        </figure>
+      </div>
+
+      <h2 id="structure">How it is built</h2>
+      <p>The whole harness as one loop. Memory goes in at the top, button presses come out at the bottom and go back into the game.</p>
+
+      <div class="bd glass-card" role="img" aria-label="Block diagram of the game harness: the Game Boy emulator sends RAM state to the System 2 planner (rule-based or a local LLM with tools); its goal is validated against RAM; the harness turns the goal into a skill and navigation legs; System 1 runs ten navigation policies, a battle script and a backup path-finder; button presses return to the emulator.">
+        <div class="bd-rail" aria-hidden="true"><span>button presses</span></div>
+        <div class="bd-flow">
+          <div class="bd-node bd-emu">
+            <span class="bd-tag">Real game</span>
+            <strong>Game Boy emulator</strong>
+            <small>PyBoy, Pokémon Red. RAM: map, (x, y), level, HP, badges.</small>
+          </div>
+          <div class="bd-arrow" aria-hidden="true"><span>RAM state</span></div>
+          <div class="bd-node bd-s2">
+            <span class="bd-tag">System 2 · plans</span>
+            <strong>Planner: one goal per decision</strong>
+            <div class="bd-split">
+              <div class="bd-sub"><strong>Rule-based (default)</strong><small>Heals below 35% HP, grinds on Route 1 to level 14, then travels to Pewter and the gym.</small></div>
+              <div class="bd-sub"><strong>Local LLM</strong><small>Runs through Ollama, answers in JSON. Tools: Pokédex lookup, guide search over Bulbapedia.</small></div>
+            </div>
+          </div>
+          <div class="bd-arrow" aria-hidden="true"><span>goal</span></div>
+          <div class="bd-node bd-check">
+            <span class="bd-tag">Safety check</span>
+            <strong>Validate against RAM</strong>
+            <small>Goal must be one of grind, heal, travel, gym, done, and possible from the current map. A rejected decision falls back to the rule planner for that step.</small>
+          </div>
+          <div class="bd-arrow" aria-hidden="true"><span>valid goal</span></div>
+          <div class="bd-node bd-har">
+            <span class="bd-tag">Harness</span>
+            <strong>Goal → skill → legs</strong>
+            <small>Each goal runs a fixed sequence of navigation legs. Battles go to the battle script.</small>
+          </div>
+          <div class="bd-arrow" aria-hidden="true"><span>legs</span></div>
+          <div class="bd-node bd-s1">
+            <span class="bd-tag">System 1 · acts</span>
+            <strong>Presses the buttons</strong>
+            <div class="bd-split bd-split-3">
+              <div class="bd-sub bd-learned"><strong>10 navigation policies</strong><small>One per leg, 1.58M parameters each, trained only in the world model's imagination.</small>
+                <div class="bd-chips"><span>to_route2</span><span>to_gate</span><span>forest</span><span>to_pewter</span><span>to_gym</span><span>to_grass</span><span>to_viridian_pc</span><span>leave_viridian_pc</span><span>to_pewter_pc</span><span>leave_pewter_pc</span></div>
+              </div>
+              <div class="bd-sub"><strong>Battle script</strong><small>Hand-written, not learned.</small></div>
+              <div class="bd-sub"><strong>Backup: BFS path-finder</strong><small>Reads the map from memory. Used only if a leg misses its target.</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 id="structure-training">Where System 1 comes from</h3>
+      <p>The walking skills never practise in the real game. They are trained inside the world model, then dropped into the real game.</p>
+      <div class="bd bd-row glass-card" role="img" aria-label="Block diagram: recorded play trains the diffusion world model; the ten navigation policies are trained by reinforcement learning inside its imagination with zero real-game steps; the policies then run as System 1 in the real game.">
+        <div class="bd-node bd-emu"><span class="bd-tag">Data</span><strong>Recorded play</strong><small>Frames and button presses from Pokémon Red.</small></div>
+        <div class="bd-arrow" aria-hidden="true"></div>
+        <div class="bd-node bd-har"><span class="bd-tag">World model</span><strong>Diffusion world model</strong><small>16.7M parameters. You press a button, it imagines the next screen.</small></div>
+        <div class="bd-arrow" aria-hidden="true"></div>
+        <div class="bd-node bd-s1"><span class="bd-tag">Training, in the dream</span><strong>10 navigation policies</strong><small>Imagination RL, one policy per leg, zero real-game steps.</small></div>
+        <div class="bd-arrow" aria-hidden="true"></div>
+        <div class="bd-node bd-s2"><span class="bd-tag">Playing, for real</span><strong>System 1 in the harness</strong><small>The same policies walk each leg in the real game.</small></div>
+      </div>
+
+      <h2 id="loop">One decision, step by step</h2>
+      <p>The same five steps repeat until the badge is won. Pick a step to see what happens in it.</p>
+
+      <div class="vstepper" data-start="0">
+        <div class="vtabs vtabs-5" role="tablist" aria-label="Steps of one harness decision">
+          <button class="vtab" type="button" role="tab" id="ltab-1" aria-controls="lpanel-1" data-version="v3"><span class="vtab-num">1</span><span class="vtab-name">Read memory</span></button>
+          <button class="vtab" type="button" role="tab" id="ltab-2" aria-controls="lpanel-2" data-version="v3"><span class="vtab-num">2</span><span class="vtab-name">Pick a goal</span></button>
+          <button class="vtab" type="button" role="tab" id="ltab-3" aria-controls="lpanel-3" data-version="v3"><span class="vtab-num">3</span><span class="vtab-name">Check it</span></button>
+          <button class="vtab" type="button" role="tab" id="ltab-4" aria-controls="lpanel-4" data-version="v3"><span class="vtab-num">4</span><span class="vtab-name">Break it into legs</span></button>
+          <button class="vtab" type="button" role="tab" id="ltab-5" aria-controls="lpanel-5" data-version="v3"><span class="vtab-num">5</span><span class="vtab-name">Walk and battle</span></button>
+        </div>
+
+        <div class="timeline-item loop-step glass-card" data-version="v3" id="lpanel-1" role="tabpanel" aria-labelledby="ltab-1">
+          <div class="timeline-content">
+            <div class="timeline-header"><span class="version-badge v3-badge">Step 1 · Game Boy emulator</span><h3>Read the game's memory</h3></div>
+            <p>The harness reads the current map, the player's tile, the Pokémon's level and HP, and the badges straight from the emulator's RAM. System 2 plans from these verified facts, not from a guess about what is on screen.</p>
+          </div>
+        </div>
+        <div class="timeline-item loop-step glass-card" data-version="v3" id="lpanel-2" role="tabpanel" aria-labelledby="ltab-2">
+          <div class="timeline-content">
+            <div class="timeline-header"><span class="version-badge v3-badge">Step 2 · System 2</span><h3>Pick one goal</h3></div>
+            <p>System 2 chooses exactly one of five goals: <code>grind</code> (with a target level from 8 to 25), <code>heal</code>, <code>travel_to_pewter</code>, <code>gym</code>, or <code>done</code>. The planner is either a set of hand-written rules or a local LLM running through Ollama that answers in a fixed JSON format and can look things up in the Pokédex and on Bulbapedia.</p>
+          </div>
+        </div>
+        <div class="timeline-item loop-step glass-card" data-version="v3" id="lpanel-3" role="tabpanel" aria-labelledby="ltab-3">
+          <div class="timeline-content">
+            <div class="timeline-header"><span class="version-badge v3-badge">Step 3 · Validation</span><h3>Check the decision against memory</h3></div>
+            <p>Before anything is pressed, the decision is validated against RAM. It is rejected if it is malformed, says <code>done</code> without the badge in memory, picks <code>gym</code> outside Pewter, picks <code>travel_to_pewter</code> when already there, or asks for something that cannot be carried out from the current map. A rejected decision falls back to the rule planner for that step.</p>
+          </div>
+        </div>
+        <div class="timeline-item loop-step glass-card" data-version="v3" id="lpanel-4" role="tabpanel" aria-labelledby="ltab-4">
+          <div class="timeline-content">
+            <div class="timeline-header"><span class="version-badge v3-badge">Step 4 · Harness</span><h3>Goal, then skill, then legs</h3></div>
+            <p>Each goal runs a fixed sequence of navigation legs. There are ten: five travel legs from Viridian City to the gym door (<code>to_route2</code>, <code>to_gate</code>, <code>forest</code>, <code>to_pewter</code>, <code>to_gym</code>) and five movement legs for grinding and healing (<code>to_grass</code>, <code>to_viridian_pc</code>, <code>leave_viridian_pc</code>, <code>to_pewter_pc</code>, <code>leave_pewter_pc</code>). Battles go to the battle script.</p>
+          </div>
+        </div>
+        <div class="timeline-item loop-step glass-card" data-version="v3" id="lpanel-5" role="tabpanel" aria-labelledby="ltab-5">
+          <div class="timeline-content">
+            <div class="timeline-header"><span class="version-badge v3-badge">Step 5 · System 1</span><h3>Walk the leg, fight the battle</h3></div>
+            <p>Each leg is driven by its own policy, trained only in the world model's imagination. It sees frames, not RAM. If a policy misses its target, a path-finder that reads the map from memory finishes the leg, and that is logged. Battles follow hand-written rules. When the skill returns, the loop starts again at step 1.</p>
+          </div>
+        </div>
+      </div>
+
+      <h2 id="learned">What is learned, and what is rules</h2>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead><tr><th>Part</th><th>How it works</th><th>Learned?</th></tr></thead>
+          <tbody>
+            <tr><td>System 2: planner</td><td>Hand-written rules over RAM, or a local LLM whose every decision is validated against RAM</td><td>Rules, or a pretrained LLM (not trained here)</td></tr>
+            <tr><td>System 1: navigation</td><td>10 navigation legs, one policy per leg (1.58M parameters each), trained only in the world model's imagination</td><td><strong>Yes</strong></td></tr>
+            <tr><td>System 1: battles</td><td>Battle script: hand-written, not learned</td><td>No, rules</td></tr>
+            <tr><td>Backup</td><td>BFS path-finder that reads the map from game memory, used only if a leg misses its target</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="full-harness">Full harness: LLM planner + dream-trained walking</h2>
+      <p>
+        Full harness (10 runs, measured): with both halves swapped in, gemma4:31b as the planner and the ten dream-trained navigation skills, the agent won the badge in 10 of 10 runs, median 7,144.5 presses. The rule planner with the same skills and seeds needed 8,779.5, and every LLM run used fewer presses than the fastest rule run. No navigation press fell back to map-reading, and all 99 decisions were the LLM's own (14.5 s each on average). The saving is in planning, not walking: the LLM usually judged level 13 enough for Brock, so it ground less. See <a href="https://github.com/xoTEMPESTox/PokeDreamer/blob/main/lab/results/v3_system2.md#full-harness-llm-system-2--dream-trained-system-1-10-runs-measured-2026-11-07" target="_blank" rel="noopener">v3_system2.md (§ Full harness) →</a>
+      </p>
+
+      <div class="timeline-metrics harness-metrics">
+        <div class="metric"><span class="metric-val">10/10</span><span class="metric-lbl">Boulder Badges</span></div>
+        <div class="metric"><span class="metric-val">7,144.5</span><span class="metric-lbl">Median presses (rules: 8,779.5)</span></div>
+        <div class="metric"><span class="metric-val">99/99</span><span class="metric-lbl">LLM decisions valid</span></div>
+        <div class="metric"><span class="metric-val">0</span><span class="metric-lbl">Fallback navigation presses</span></div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead><tr><th></th><th>LLM planner + dream-trained legs</th><th>Rule planner + same legs</th><th>LLM planner + BFS navigation</th></tr></thead>
+          <tbody>
+            <tr><td>Badges</td><td><strong>10/10</strong></td><td>10/10</td><td>10/10</td></tr>
+            <tr><td>Median presses [min, max]</td><td><strong>7,144.5</strong> [6,800, 7,868]</td><td>8,779.5 [8,074, 10,572]</td><td>7,239 [6,087, 8,265]</td></tr>
+            <tr><td>Blackouts (total)</td><td>5</td><td>10</td><td>3</td></tr>
+            <tr><td>Median level at gym</td><td>13</td><td>14</td><td>13</td></tr>
+            <tr><td>Runs with every leg driven by its world-model policy</td><td><strong>9/10</strong></td><td>8/10</td><td>–</td></tr>
+            <tr><td>Leg runs reached by policy</td><td>224/225</td><td>229/231</td><td>–</td></tr>
+            <tr><td>Navigation presses by the BFS fallback</td><td><strong>0</strong></td><td>22</td><td>all</td></tr>
+            <tr><td>Planner decisions (rejected)</td><td>99 (0)</td><td>112 (–)</td><td>89 (0)</td></tr>
+            <tr><td>Mean decision time</td><td>14.5 s</td><td>–</td><td>13.0 s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>The slowest LLM run (7,868) used fewer presses than the fastest rule run (8,074): no overlap in 10 vs 10.</li>
+        <li>The saving is mostly grinding: median 4,083.5 vs 5,495 presses. Travel presses are similar (median 1,046 vs 999.5).</li>
+        <li>The one leg not reached by policy (seed 102's <code>to_viridian_pc</code>) was cut short by a blackout, with 0 fallback presses.</li>
+      </ul>
+
+      <h2 id="bakeoff">Six local LLMs as the planner</h2>
+      <p>
+        In the bake-off below the planner is the only variable: navigation is the map-reading BFS planner and battles are rules for every row, so the badge rate measures planning on top of a fixed, non-learned System 1. Six open-weight models, 10 quests each (seeds 100-109), budget 18,000 presses.
+      </p>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Planner</th>
+              <th>Badges</th>
+              <th>Median presses</th>
+              <th>Rejected decisions</th>
+              <th>Blackouts</th>
+              <th>s per decision</th>
+              <th>Peak GPU mem</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>rules (reference)</td>
+              <td>10/10</td>
+              <td>8,508.5</td>
+              <td>–</td>
+              <td>1</td>
+              <td>–</td>
+              <td>–</td>
+            </tr>
+            <tr>
+              <td>gemma4:26b (MoE)</td>
+              <td><strong>8/10</strong></td>
+              <td>11,624</td>
+              <td>2 malformed</td>
+              <td>8</td>
+              <td>8.0</td>
+              <td>20.9 GB</td>
+            </tr>
+            <tr>
+              <td>qwen3.6:35b-a3b (MoE)</td>
+              <td>10/10</td>
+              <td>8,355</td>
+              <td>18 malformed</td>
+              <td>17</td>
+              <td>34.6</td>
+              <td>22.4 GB</td>
+            </tr>
+            <tr>
+              <td>gpt-oss:20b</td>
+              <td>10/10</td>
+              <td><strong>6,233</strong></td>
+              <td>8 malformed, 3 unexecutable, 1 gym outside Pewter</td>
+              <td>14</td>
+              <td>15.3</td>
+              <td>14.4 GB</td>
+            </tr>
+            <tr>
+              <td><strong>gemma4:31b</strong></td>
+              <td><strong>10/10</strong></td>
+              <td>7,239</td>
+              <td><strong>0</strong></td>
+              <td>3</td>
+              <td>13.0</td>
+              <td>22.4 GB</td>
+            </tr>
+            <tr>
+              <td>gemma4:12b</td>
+              <td>10/10</td>
+              <td>8,145</td>
+              <td>7 malformed</td>
+              <td>4</td>
+              <td>11.7</td>
+              <td><strong>10.2 GB</strong></td>
+            </tr>
+            <tr>
+              <td>qwen3.5:9b</td>
+              <td>10/10</td>
+              <td>10,246.5</td>
+              <td>5 malformed</td>
+              <td><strong>2</strong></td>
+              <td>45.4</td>
+              <td><strong>7.8 GB</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+
+      <ul>
+        <li><strong><code>gemma4:31b</code> is the cleanest planner:</strong> Every one of its 89 decisions passed validation without a single rejection, earning 10/10 badges with only 3 blackouts and 7,239 median presses vs 8,508.5 for the rules (10 runs each, no confidence intervals).</li>
+        <li><strong><code>gemma4:12b</code> is the practical candidate for planner + world model on one GPU:</strong> It achieves 10/10 badges in 8,145 presses with a 10.2 GB peak GPU memory footprint, which would leave room for the world model on a 24 GB card (not tested together).</li>
+        <li><strong><code>gemma4:26b</code> is the one model that missed (8/10):</strong> it kept raising its own grind target (10→13→15→17→20).</li>
+      </ul>
+
+      <h2 id="legs">The ten walking skills</h2>
+      <p>
+        With the rule planner and all 10 navigation legs driven by policies trained entirely inside the diffusion world model's imagination, the agent achieves <strong>30/30 badges</strong> across three policy-training seeds (10 quests each, quest seeds 100-109), with <strong>14 of 30 quests</strong> completing the full journey from Viridian City through Brock without triggering privileged pathfinding fallback anywhere. Seven of the ten navigation legs achieve 100/100 success across all three seeds; the only legs not reaching 100/100 on all seeds are <code>to_pewter_pc</code> (100 / 0 / 100) and <code>forest</code> (100 / 69 / 97). See <a href="https://github.com/xoTEMPESTox/PokeDreamer/blob/main/lab/results/v3_gym.md" target="_blank" rel="noopener">v3_gym.md</a> and the <a href="v3.html#badge-quest">v3 page</a>.
+      </p>
+      <figure class="glass-card">
+        <video data-autoplay muted loop playsinline preload="none" poster="assets/v3/showcase_gym_poster.jpg" src="assets/v3/showcase_gym.mp4" width="1280" height="720"></video>
+        <figcaption>Winning the Boulder Badge in the real game: walking is a System 1 policy trained only in the world model; 30/30 runs (<a href="https://github.com/xoTEMPESTox/PokeDreamer/blob/main/lab/results/v3_gym.md" target="_blank" rel="noopener">v3_gym</a>).</figcaption>
+      </figure>
+
+      <h2 id="caveats">Caveats</h2>
+      <ul>
+        <li>10 runs per setup, so differences of 1-2 badges or a few hundred presses are within noise. No confidence intervals were computed.</li>
+        <li>Only System 2 is an LLM. Battles and the grind/heal skills are the same code for every row.</li>
+        <li>The LLM's plans vary between runs of the same seed: seed 100 took 7,658 presses in the 10-run set and 7,045 in the video recording, with the same seed and legs.</li>
+        <li>One prompt for every model, no prompt tuning per model.</li>
+      </ul>
+
+      <h2 id="reproduce">Reproduce</h2>
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+        <pre><code>python -m lab.agent.gym_quest --runs 10 --seed 100 --target-level 14 \
+  --nav bfs --planner llm --llm-model gemma4:31b \
+  --work-dir work/sys2_bakeoff/gemma4_31b</code></pre>
+      </div>
+      <p>Code: <code>lab/agent/gym_quest.py</code>, <code>lab/agent/llm_planner.py</code>, <code>lab/agent/nav.py</code>, <code>lab/agent/web_search.py</code>. Requires your own Pokémon Red ROM; none is included.</p>
+
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <span class="footer-logo"><img src="assets/favicon.svg" alt="" width="32" height="32" />PokéDreamer</span>
+          <p class="footer-tagline">Dreams the game. Learns to walk in the dream. Plays for real.</p>
+          <p>Model-Based RL in Pokémon Red - Research-grade, educational use only. No ROM files included.</p>
+        </div>
+        <div class="footer-links-grid">
+          <div class="footer-col">
+            <h4>Documentation</h4>
+            <ul>
+              <li><a href="index.html">Home</a></li>
+              <li><a href="v1.html">v1 - VAE+GRU</a></li>
+              <li><a href="v2.html">v2 - RSSM</a></li>
+              <li><a href="v3.html">v3 - Diffusion</a></li>
+              <li><a href="harness.html">Game Harness</a></li>
+              <li><a href="api.html">Code Reference</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Resources</h4>
+            <ul>
+              <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener">Case Study</a></li>
+              <li><a href="https://huggingface.co/xxxTEMPESTxxx/PokeDreamer" target="_blank" rel="noopener">HF Models</a></li>
+              <li><a href="https://huggingface.co/datasets/xxxTEMPESTxxx/PokeDreamer" target="_blank" rel="noopener">HF Dataset</a></li>
+              <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener">GitHub</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Related</h4>
+            <ul>
+              <li><a href="https://danijar.com/project/dreamerv3/" target="_blank" rel="noopener">DreamerV3</a></li>
+              <li><a href="https://github.com/Baekalfen/PyBoy" target="_blank" rel="noopener">PyBoy</a></li>
+              <li><a href="https://diamond-wm.github.io/" target="_blank" rel="noopener">DIAMOND</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>By <a href="https://github.com/xoTEMPESTox" target="_blank" rel="noopener">@xoTEMPESTox</a> · Research-grade project · Educational use only</p>
+        <p><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener">Case Study</a> · <a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener">GitHub</a></p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

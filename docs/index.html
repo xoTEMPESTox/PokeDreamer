@@ -12,23 +12,32 @@
   <meta property="og:title" content="PokéDreamer - Model-Based RL in Pokémon Red" />
   <meta property="og:description" content="Dreamer-style model-based RL applied to Pokémon Red. Discrete RSSM world model trained on native 160×144 Game Boy pixels." />
   <meta property="og:type" content="website" />
+  <!--HEAD-SHARED-->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/style.css?v=1.5" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/style.css?v=2.0" />
   <script>
     (function() {
-      const theme = localStorage.getItem('theme') || 'light';
+      const theme = localStorage.getItem('theme') || 'dark';
       document.documentElement.setAttribute('data-theme', theme);
+      // initial states for entrance animations apply only when motion is allowed (main.js removes this if GSAP is missing)
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
     })();
   </script>
+  <script defer src="assets/vendor/gsap.min.js"></script>
+  <script defer src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script defer src="assets/vendor/ogl.min.js"></script>
+  <script defer src="assets/main.js?v=2.0"></script>
+  <!--/HEAD-SHARED-->
 </head>
 <body>
   <!-- Navigation -->
   <nav id="navbar" class="navbar">
     <div class="nav-container">
       <a href="index.html" class="nav-brand">
-        <span class="nav-logo">⚡</span>
+        <img class="nav-logo" src="assets/favicon.svg" alt="" width="22" height="22" />
         <span>PokéDreamer</span>
       </a>
       <ul class="nav-links" id="navLinks">
@@ -36,9 +45,10 @@
         <li><a href="v1.html" class="nav-link">v1 - VAE+GRU</a></li>
         <li><a href="v2.html" class="nav-link">v2 - RSSM</a></li>
         <li><a href="v3.html" class="nav-link">v3 - Diffusion</a></li>
+        <li><a href="harness.html" class="nav-link">Game Harness</a></li>
         <li><a href="api.html" class="nav-link">Code Reference</a></li>
-        <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" class="nav-link">Case Study</a></li>
-        <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" class="nav-link nav-cta">
+        <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener" class="nav-link">Case Study</a></li>
+        <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener" class="nav-link nav-cta">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
           GitHub
         </a></li>
@@ -47,73 +57,59 @@
         <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
         <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
       </button>
-      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-controls="navLinks" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
     </div>
   </nav>
 
   <!-- Hero Section -->
-  <section class="hero" id="hero">
-    <div class="hero-bg">
-      <div class="hero-orb orb-1"></div>
-      <div class="hero-orb orb-2"></div>
-      <div class="hero-orb orb-3"></div>
-      <div class="hero-grid"></div>
-    </div>
-    <div class="container hero-content">
-      <h1 class="hero-title">
-        <span class="gradient-text">PokéDreamer</span>
-      </h1>
-      <p class="hero-subtitle">Dreams the game. Learns to walk in the dream. Plays for real.</p>
-      <div class="hero-actions">
-        <a href="v3.html" class="btn btn-primary">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>
-          Explore v3
-        </a>
-        <a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" class="btn btn-secondary">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-          Case Study
-        </a>
-        <a href="#overview" class="btn btn-secondary">Read Overview</a>
-        <a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" class="btn btn-ghost">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
-          View on GitHub
-        </a>
+  <section class="hero" id="hero" data-field>
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow" data-intro>Model-Based RL in Pokémon Red</p>
+        <h1 class="hero-title" data-intro>
+          <span class="gradient-text">PokéDreamer</span>
+        </h1>
+        <p class="hero-subtitle"><span data-intro>Dreams the game.</span> <span data-intro>Learns to walk in the dream.</span> <span data-intro>Plays for real.</span></p>
+        <div class="hero-actions" data-intro>
+          <a href="v3.html" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>
+            Explore v3
+          </a>
+          <a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            Case Study
+          </a>
+          <a href="#overview" class="btn btn-secondary">Read Overview</a>
+          <a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener" class="btn btn-ghost">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+            View on GitHub
+          </a>
+        </div>
       </div>
-      <script>
-        (function() {
-          const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-          let vids = [];  // collected once the DOM is parsed: autoplay is removed below, and later videos must be included
-          function handleMotion(e) {
-            vids.forEach(v => {
-              if (e.matches) {
-                v.removeAttribute('autoplay');
-                v.pause();
-                v.currentTime = 0;
-              } else {
-                v.setAttribute('autoplay', '');
-                v.play().catch(() => {});
-              }
-            });
-          }
-          function init() {
-            vids = Array.from(document.querySelectorAll('video[autoplay]'));
-            handleMotion(mq);
-            mq.addEventListener('change', handleMotion);
-          }
-          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-        })();
-        function seekShowcase(time, e) {
-          if (e) e.preventDefault();
-          const v = document.getElementById('showcaseVideo');
-          if (v) {
-            v.currentTime = time;
-            v.play();
-            v.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }
-      </script>
+
+      <!-- Signature: the real game beside the world model's dream, with a draggable divider -->
+      <div class="dream" id="dream" data-intro>
+        <div class="dream-bezel">
+          <div class="dream-screen">
+            <div class="dream-layer dream-real"></div>
+            <div class="dream-layer dream-imag"></div>
+            <canvas class="dream-gl" aria-hidden="true"></canvas>
+            <video class="dream-video" muted loop playsinline preload="auto" poster="assets/hero/real_vs_dream_poster.png" src="assets/hero/real_vs_dream.mp4" aria-hidden="true" tabindex="-1"></video>
+            <input class="dream-range" type="range" min="0" max="100" value="50" aria-label="Divider between the real game (left) and the world model's imagination (right)" />
+            <span class="dream-chip dream-chip-l">The real game</span>
+            <span class="dream-chip dream-chip-r">The dream</span>
+            <div class="dream-divider" aria-hidden="true"><span class="dream-handle"></span></div>
+          </div>
+          <div class="dream-hud">
+            <span class="dream-led" aria-hidden="true"></span>
+            <span class="dream-status">real game | dream</span>
+            <span class="dream-meta">72×80 → colour</span>
+          </div>
+        </div>
+        <p class="dream-caption">Drag the divider: the real game on the left, the world model's imagination of the same moments on the right. Both sides receive the same button presses; the right side is drawn by the world model, not by the game.</p>
+      </div>
     </div>
   </section>
 
@@ -125,15 +121,15 @@
         <h2 class="section-title">v3 Showcase </h2>
         <p class="section-desc">A complete walkthrough: the 3D map reconstruction, the diffusion world model's imagination, the System 1 / System 2 game harness with its LLM planner, and the Boulder Badge won in the real game.</p>
       </div>
-      <figure class="glass-card" style="padding: 16px; margin-bottom: 20px;">
-        <video id="showcaseVideo" controls preload="none" poster="assets/v3/showcase_poster.jpg" src="assets/v3/pokedreamer_v3_showcase.mp4" style="width: 100%; border-radius: 8px; display: block;"></video>
-        <figcaption style="margin-top: 14px; text-align: center;">
+      <figure class="glass-card showcase-frame">
+        <video id="showcaseVideo" controls preload="none" poster="assets/v3/showcase_poster.jpg" src="assets/v3/pokedreamer_v3_showcase.mp4" width="1280" height="720"></video>
+        <figcaption>
           Full showcase: the diffusion world model, the game agent harness, the System 2 LLM planner with tool calls and RAM-validated decisions, and the System 1 dream-trained agent winning the badge in the real game.
         </figcaption>
       </figure>
-      <div class="glass-card showcase-chapters" style="padding: 16px 20px;">
-        <span style="font-weight: 600; margin-right: 12px; font-size: 0.95rem;">Chapters:</span>
-        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px;">
+      <div class="glass-card showcase-chapters">
+        <span class="chapters-label">Chapters:</span>
+        <div class="chapters-list">
           <a href="#t=0" class="btn btn-secondary btn-sm" onclick="seekShowcase(0, event)">0:00 3D opening</a>
           <a href="#t=5.27" class="btn btn-secondary btn-sm" onclick="seekShowcase(5.27, event)">0:05 What v3 contributes</a>
           <a href="#t=15.27" class="btn btn-secondary btn-sm" onclick="seekShowcase(15.27, event)">0:15 Upscale + colourise</a>
@@ -148,27 +144,25 @@
   </section>
 
   <!-- In 30 seconds block -->
-  <section class="section" id="in-30-seconds">
+  <section class="section section-dark" id="in-30-seconds">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">Summary</span>
         <h2 class="section-title">In 30 seconds</h2>
       </div>
-      <div class="glass-card" style="padding: 24px 28px; margin-bottom: 24px;">
-        <ul style="display: flex; flex-direction: column; gap: 14px; font-size: 1.02rem; line-height: 1.6;">
-          <li>• <strong>A world model of a real game.</strong> A diffusion model learned to predict Pokémon Red frame by frame from recorded play: you press a button, it imagines the next screen.</li>
-          <li>• <strong>An agent that learned inside the dream.</strong> Ten navigation skills were trained purely in that imagination, with zero real-game steps, then dropped into the real game, where the agent wins the Boulder Badge in <strong>30/30</strong> runs.</li>
-          <li>• <strong>Measured, not eyeballed.</strong> The game's own memory says exactly where the agent and the imagined world really are, so every claim below is a number: where the dream drifts, which shortcuts the agent learned to exploit, and why battles can't be learned this way.</li>
-          <li>• <strong>Seen in colour.</strong> A neural upscaler and colorizer turn the 72x80 greyscale frames into full-resolution colour for display (99.27% per-pixel accuracy on held-out frames).</li>
-        </ul>
-      </div>
+      <ul class="brief-grid">
+        <li class="glass-card"><strong>A world model of a real game.</strong> A diffusion model learned to predict Pokémon Red frame by frame from recorded play: you press a button, it imagines the next screen.</li>
+        <li class="glass-card"><strong>An agent that learned inside the dream.</strong> Ten navigation skills were trained purely in that imagination, with zero real-game steps, then dropped into the real game, where the agent wins the Boulder Badge in <strong>30/30</strong> runs.</li>
+        <li class="glass-card"><strong>Measured, not eyeballed.</strong> The game's own memory says exactly where the agent and the imagined world really are, so every claim below is a number: where the dream drifts, which shortcuts the agent learned to exploit, and why battles can't be learned this way.</li>
+        <li class="glass-card"><strong>Seen in colour.</strong> A neural upscaler and colorizer turn the 72x80 greyscale frames into full-resolution colour for display (99.27% per-pixel accuracy on held-out frames).</li>
+      </ul>
       <div class="gifs-grid" style="grid-template-columns: 1fr 1fr;">
         <figure class="glass-card">
-          <video autoplay muted loop playsinline poster="assets/v3/showcase_gym_poster.png" src="assets/v3/showcase_gym.mp4" style="width: 100%; border-radius: 8px; display: block;"></video>
+          <video data-autoplay muted loop playsinline preload="none" poster="assets/v3/showcase_gym_poster.jpg" src="assets/v3/showcase_gym.mp4" width="1280" height="720"></video>
           <figcaption>Winning the Boulder Badge in the real game: every walk is executed by a System 1 policy trained only in the world model; 30/30 runs.</figcaption>
         </figure>
         <figure class="glass-card">
-          <video autoplay muted loop playsinline poster="assets/v3/showcase_split_poster.png" src="assets/v3/showcase_split.mp4" style="width: 100%; border-radius: 8px; display: block;"></video>
+          <video data-autoplay muted loop playsinline preload="none" poster="assets/v3/showcase_split_poster.jpg" src="assets/v3/showcase_split.mp4" width="1280" height="720"></video>
           <figcaption>Left, the real game. Right, the world model imagining the same moments from 4 real frames and the same buttons (re-anchored every 10 steps).</figcaption>
         </figure>
       </div>
@@ -185,17 +179,17 @@
           PokéDreamer is a research project on world models for game agents - teaching an agent to imagine Pokémon Red, train skills inside that imagination, and measure where the dream matches the emulator's memory.
         </p>
       </div>
-      <figure class="glass-card" style="padding: 12px; margin: 24px 0 0;">
-        <img class="theme-img-dark" src="assets/v3/screen_value.png" alt="What PokeDreamer v3 contributes: research value and engineering value, each with a measured number" style="width: 100%; border-radius: 8px; display: block;" loading="lazy" />
-        <img class="theme-img-light" src="assets/v3/screen_value_light.png" alt="What PokeDreamer v3 contributes: research value and engineering value, each with a measured number" style="width: 100%; border-radius: 8px; display: block;" loading="lazy" />
-        <figcaption style="text-align: center; margin-top: 10px;">
+      <figure class="glass-card">
+        <img class="theme-img-dark" src="assets/v3/screen_value.png" alt="What PokeDreamer v3 contributes: research value and engineering value, each with a measured number" width="1600" height="900" loading="lazy" decoding="async" />
+        <img class="theme-img-light" src="assets/v3/screen_value_light.png" alt="What PokeDreamer v3 contributes: research value and engineering value, each with a measured number" width="1600" height="900" loading="lazy" decoding="async" />
+        <figcaption>
           What v3 contributes: research value (the DIAMOND recipe (Alonso et al., 2024) reproduced, Dreamer-style imagination RL (Hafner et al.), RAM-grounded evaluation that caught map hallucinations and a reward hack) and engineering value (System 1/2 harness, emulator + probe measurement stack, display models). Every number is from <a href="https://github.com/xoTEMPESTox/PokeDreamer/blob/main/lab/results/README.md" target="_blank" rel="noopener">lab/results/</a>.
         </figcaption>
       </figure>
     </div>
   </section>
 
-  <!-- Journey / Timeline -->
+  <!-- Journey: a stepper through the three generations, each with its imagined frame -->
   <section class="section section-dark" id="journey">
     <div class="container">
       <div class="section-header">
@@ -203,12 +197,15 @@
         <h2 class="section-title">The Research Journey</h2>
         <p class="section-desc">From symbolic state probes to pixel-level imagination - three generations of world models.</p>
       </div>
-      <div class="timeline">
-        <div class="timeline-item" data-version="v1">
-          <div class="timeline-marker">
-            <span>v1</span>
-          </div>
-          <div class="timeline-content glass-card">
+      <div class="vstepper" id="vstepper">
+        <div class="vtabs" role="tablist" aria-label="World model versions" id="imagination-versions">
+          <button class="vtab" type="button" role="tab" id="vtab-v1" aria-controls="vpanel-v1" data-version="v1"><span class="vtab-num">v1</span><span class="vtab-name">VAE + GRU MPC Planner</span></button>
+          <button class="vtab" type="button" role="tab" id="vtab-v2" aria-controls="vpanel-v2" data-version="v2"><span class="vtab-num">v2</span><span class="vtab-name">Discrete RSSM World Model</span></button>
+          <button class="vtab" type="button" role="tab" id="vtab-v3" aria-controls="vpanel-v3" data-version="v3"><span class="vtab-num">v3</span><span class="vtab-name">Diffusion World Model + Dream-Trained Agent</span></button>
+        </div>
+
+        <div class="timeline-item glass-card" data-version="v1" id="vpanel-v1" role="tabpanel" aria-labelledby="vtab-v1">
+          <div class="timeline-content">
             <div class="timeline-header">
               <span class="version-badge v1-badge">Completed ✓</span>
               <h3>VAE + GRU MPC Planner</h3>
@@ -222,13 +219,16 @@
             </div>
             <a href="v1.html" class="timeline-link">Full v1 Documentation →</a>
           </div>
+          <figure class="vframe">
+            <div class="vframe-crop media" style="--ar: 640 / 380; --pos: 0%;">
+              <img src="assets/home/imagination_across_versions.png" alt="v1 imagined frame next to the real emulator: v1 blurs" width="640" height="1120" loading="lazy" decoding="async" />
+            </div>
+            <figcaption>Imagination across versions, each next to the real emulator: v1 blurs.</figcaption>
+          </figure>
         </div>
 
-        <div class="timeline-item" data-version="v2">
-          <div class="timeline-marker">
-            <span>v2</span>
-          </div>
-          <div class="timeline-content glass-card">
+        <div class="timeline-item glass-card" data-version="v2" id="vpanel-v2" role="tabpanel" aria-labelledby="vtab-v2">
+          <div class="timeline-content">
             <div class="timeline-header">
               <span class="version-badge v2-badge">Completed ✓</span>
               <h3>Discrete RSSM World Model</h3>
@@ -242,13 +242,16 @@
             </div>
             <a href="v2.html" class="timeline-link">Full v2 Documentation →</a>
           </div>
+          <figure class="vframe">
+            <div class="vframe-crop media" style="--ar: 640 / 367; --pos: 51.8%;">
+              <img src="assets/home/imagination_across_versions.png" alt="v2 imagined frame next to the real emulator: v2 ghosts" width="640" height="1120" loading="lazy" decoding="async" />
+            </div>
+            <figcaption>Imagination across versions, each next to the real emulator: v2 ghosts.</figcaption>
+          </figure>
         </div>
 
-        <div class="timeline-item" data-version="v3">
-          <div class="timeline-marker">
-            <span>v3</span>
-          </div>
-          <div class="timeline-content glass-card">
+        <div class="timeline-item glass-card" data-version="v3" id="vpanel-v3" role="tabpanel" aria-labelledby="vtab-v3">
+          <div class="timeline-content">
             <div class="timeline-header">
               <span class="version-badge v3-badge">Completed ✓</span>
               <h3>Diffusion World Model + Dream-Trained Agent</h3>
@@ -262,31 +265,73 @@
             </div>
             <a href="v3.html" class="timeline-link">Full v3 Documentation →</a>
           </div>
+          <figure class="vframe">
+            <div class="vframe-crop media" style="--ar: 640 / 353; --pos: 100%;">
+              <img src="assets/home/imagination_across_versions.png" alt="v3 imagined frame next to the real emulator: v3 stays sharp" width="640" height="1120" loading="lazy" decoding="async" />
+            </div>
+            <figcaption>Imagination across versions, each next to the real emulator: v3 stays sharp (its content can still drift; see v3).</figcaption>
+          </figure>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Imagination across versions Section -->
-  <section class="section" id="imagination-versions">
+  <!-- v3 world model: architecture + denoiser -->
+  <section class="section" id="world-model">
     <div class="container">
       <div class="section-header">
-        <h2 class="section-title">Imagination across versions</h2>
+        <span class="section-tag">World model</span>
+        <h2 class="section-title">The v3 diffusion world model</h2>
       </div>
 
-      <!-- Across versions strip -->
-      <figure class="glass-card">
-        <img src="assets/home/imagination_across_versions.png" alt="Imagined frames across versions, each next to the real emulator: v1 blurs, v2 ghosts, v3 stays sharp (its content can still drift; see v3)." class="img-pixelated" loading="lazy" />
-        <figcaption>
-          Imagined frames across versions, each next to the real emulator: v1 blurs, v2 ghosts, v3 stays sharp (its content can still drift; see v3).
-        </figcaption>
-      </figure>
-
       <!-- v3 EDM world model architecture -->
-      <figure class="glass-card" style="padding: 12px; margin: 24px 0;">
-        <img class="theme-img-dark" src="assets/v3/screen_world_model.png" alt="PokéDreamer v3 EDM diffusion world model architecture" style="width: 100%; border-radius: 8px; display: block;" loading="lazy" />
-        <img class="theme-img-light" src="assets/v3/screen_world_model_light.png" alt="PokéDreamer v3 EDM diffusion world model architecture" style="width: 100%; border-radius: 8px; display: block;" loading="lazy" />
-        <figcaption style="text-align: center; margin-top: 10px;">
+      <figure class="glass-card">
+        <div class="wm" role="img" aria-label="Diagram of the v3 diffusion world model: the last 4 frames and the last 4 actions go into an EDM denoiser U-Net (16.7M parameters, 72×80 greyscale) that produces the next frame in 3 Euler steps; in an imagination rollout the new frame joins the context and the next action comes from the policy.">
+          <div class="wm-arch">
+            <div class="wm-head"><span>Architecture</span><b>Diffusion world model (wm31)</b></div>
+            <div class="wm-flow">
+              <div class="wm-node wm-in">
+                <strong>4 past frames</strong>
+                <img class="img-pixelated" src="assets/v3/wm_context_frames.png" alt="" width="444" height="94" loading="lazy" decoding="async" />
+                <small>t−4 … t−1</small>
+              </div>
+              <div class="wm-arrow" aria-hidden="true"></div>
+              <div class="wm-node wm-core">
+                <strong>EDM denoiser U-Net</strong>
+                <small>16.7M params · 72×80 greyscale</small>
+                <div class="wm-steps" aria-hidden="true"><span>σ₁</span><i></i><span>σ₂</span><i></i><span>σ₃ → frame</span></div>
+                <small>3 Euler steps per frame</small>
+                <small class="wm-dim">context noise ablated: not needed</small>
+              </div>
+              <div class="wm-arrow" aria-hidden="true"></div>
+              <div class="wm-node wm-out">
+                <strong>next frame x_t</strong>
+                <img class="img-pixelated" src="assets/v3/wm_next_frame.png" alt="" width="232" height="208" loading="lazy" decoding="async" />
+              </div>
+              <div class="wm-up" aria-hidden="true"></div>
+              <div class="wm-node wm-act"><strong>4 past actions</strong></div>
+              <div class="wm-loop" aria-hidden="true"></div>
+              <p class="wm-loop-label">imagination rollout: x_t joins the context, a_t comes from the policy · 10 imagined steps per rollout for RL</p>
+            </div>
+          </div>
+          <div class="wm-specs">
+            <div class="wm-head"><span>Specs and measurements</span></div>
+            <div class="wm-spec"><strong>Training</strong><small>Recorded play: 200 episodes × 1,000 steps + 540 episodes Viridian → Pewter</small><small class="wm-dim">3.6 GPU-h on one RTX 4090</small></div>
+            <div class="wm-spec"><strong>One step</strong><small>one button press, then 24 Game Boy frames ≈ 0.4 s = one tile</small><small class="wm-dim">conditioned on the last 4 frames + 4 actions</small></div>
+            <div class="wm-spec"><strong>Reading it</strong><small>frame probe 3.1M: map + (x, y) from a frame → rewards for imagination RL</small><small class="wm-dim">playable by keyboard: python -m lab.play</small></div>
+            <div class="wm-bars">
+              <p>Pixel error, imagined vs copying the last frame (held-out new areas, k = 1)</p>
+              <div class="wm-bar"><span>imagined</span><i style="--w: 37.5%"></i><b>0.018</b></div>
+              <div class="wm-bar wm-bar-base"><span>copy last frame</span><i style="--w: 100%"></i><b>0.048</b></div>
+              <small class="wm-dim">beats copy-last at every horizon to k = 32 (0.127 vs 0.160)</small>
+            </div>
+            <div class="wm-tiles">
+              <div><b>676K</b><small>training windows · 3.6 GPU-h</small></div>
+              <div class="wm-tile-sky"><b>100/100</b><small>each of the 5 travel legs, real game; policy trained only in wm31's imagination</small></div>
+            </div>
+          </div>
+        </div>
+        <figcaption>
           Architecture of the EDM diffusion world model: 4-frame context denoiser predicting next-frame pixels conditioned on past actions.
         </figcaption>
       </figure>
@@ -308,7 +353,7 @@
   </section>
 
   <!-- Key Results -->
-  <section class="section" id="results">
+  <section class="section section-dark" id="results">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">Results</span>
@@ -318,24 +363,21 @@
 
       <!-- v3 (final) -->
       <div class="results-block">
-        <h3 class="results-subtitle">
-          <span class="result-icon">🏆</span>
-          v3 (final): Headline Results (measured)
-        </h3>
+        <h3 class="results-subtitle">v3 (final): Headline Results (measured)</h3>
         <p class="results-desc">
           Empirical findings grounded in Game Boy RAM state across the diffusion world model, imagination-trained navigation policies, start-tile sweeps, battle fidelity, and local LLM planners.
         </p>
 
-        <figure class="glass-card" style="padding: 12px; margin: 24px 0;">
-          <img class="theme-img-dark" src="assets/v3/screen_numbers.png" alt="PokéDreamer v3 specs and compute by the numbers" style="width: 100%; border-radius: 8px; display: block;" loading="lazy" />
-          <img class="theme-img-light" src="assets/v3/screen_numbers_light.png" alt="PokéDreamer v3 specs and compute by the numbers" style="width: 100%; border-radius: 8px; display: block;" loading="lazy" />
-          <figcaption style="text-align: center; margin-top: 10px;">
+        <figure class="glass-card">
+          <img class="theme-img-dark" src="assets/v3/screen_numbers.png" alt="PokéDreamer v3 specs and compute by the numbers" width="1600" height="900" loading="lazy" decoding="async" />
+          <img class="theme-img-light" src="assets/v3/screen_numbers_light.png" alt="PokéDreamer v3 specs and compute by the numbers" width="1600" height="900" loading="lazy" decoding="async" />
+          <figcaption>
             By the numbers: 50.0 GPU-hours across 76 runs, quest press efficiency across agent configurations, and display models.
           </figcaption>
         </figure>
 
         <div class="table-wrapper">
-          <table class="data-table">
+          <table class="data-table ledger">
             <thead>
               <tr>
                 <th>Scope / Task</th>
@@ -382,30 +424,33 @@
           The game harness cleanly separates high-level planning from low-level execution. System 2 selects the next sub-goal from verified RAM state and can call tools: Pokédex and guide search over Bulbapedia (<code>lab/agent/web_search.py</code>). Every decision is validated against game memory before execution, and System 1 executes using navigation policies trained entirely in the world model's imagination.
         </p>
 
-        <div class="gifs-grid" style="margin-top: 16px; grid-template-columns: 1fr 1fr;">
+        <div class="gifs-grid" style="grid-template-columns: 1fr 1fr;">
           <figure class="glass-card">
-            <video autoplay muted loop playsinline poster="assets/v3/showcase_harness_llm_poster.png" src="assets/v3/showcase_harness_llm.mp4" style="width: 100%; border-radius: 8px; display: block;"></video>
+            <video data-autoplay muted loop playsinline preload="none" poster="assets/v3/showcase_harness_llm_poster.jpg" src="assets/v3/showcase_harness_llm.mp4" width="1280" height="720"></video>
             <figcaption>LLM System 2 planner live in the real game: sub-goals chosen from RAM state, every decision validated, System 1 policies executing each leg.</figcaption>
           </figure>
           <figure class="glass-card">
-            <img class="theme-img-dark" src="assets/v3/screen_harness.png" alt="Game harness architecture diagram" style="width: 100%; border-radius: 8px; display: block;" loading="lazy" />
-            <img class="theme-img-light" src="assets/v3/screen_harness_light.png" alt="Game harness architecture diagram" style="width: 100%; border-radius: 8px; display: block;" loading="lazy" />
+            <img class="theme-img-dark" src="assets/v3/screen_harness.png" alt="Game harness architecture diagram" width="1600" height="900" loading="lazy" decoding="async" />
+            <img class="theme-img-light" src="assets/v3/screen_harness_light.png" alt="Game harness architecture diagram" width="1600" height="900" loading="lazy" decoding="async" />
             <figcaption>Game harness architecture: System 2 planner, validation against RAM, and System 1 imagination-trained navigation policies.</figcaption>
           </figure>
         </div>
       </div>
 
-      <h3 class="results-subtitle" style="margin-top: 40px;">v1-v2 (earlier world models)</h3>
+      <h3 class="results-divider">v1-v2 (earlier world models)</h3>
 
       <!-- Drift Table -->
       <div class="results-block">
-        <h3 class="results-subtitle">
-          <span class="result-icon">📈</span>
-          v1: Scheduled Sampling vs. Teacher Forcing - Rollout Drift
-        </h3>
+        <h3 class="results-subtitle">v1: Scheduled Sampling vs. Teacher Forcing - Rollout Drift</h3>
         <p class="results-desc">
           Measured over 15,536 held-out trajectories of length 29 steps. Scheduled sampling (SS) is critical: the SS model's compounding drift stays roughly flat (3.71–4.38 tiles) out to 29 imagined steps, while the pure teacher-forcing (TF) ablation reaches 11.63 tiles - a <strong>2.7× degradation</strong>.
         </p>
+
+        <!-- Visual drift chart: an SVG that main.js draws from the table below -->
+        <div class="chart-container">
+          <div class="chart" id="driftChart" data-table="drift-table" data-cols="3,4" data-names="Scheduled Sampling (SS)|Teacher Forcing (TF)" data-ylabel="Tile Error (Manhattan)" data-ymax="12.5" data-decimals="1" data-xprefix="Step " data-label="Line chart of tile error against rollout step: scheduled sampling stays near 4 tiles, teacher forcing rises to 11.63 tiles at step 29"></div>
+        </div>
+
         <div class="table-wrapper">
           <table class="data-table" id="drift-table">
             <thead>
@@ -429,19 +474,11 @@
             </tbody>
           </table>
         </div>
-
-        <!-- Visual drift chart -->
-        <div class="chart-container">
-          <canvas id="driftChart" width="800" height="300"></canvas>
-        </div>
       </div>
 
       <!-- v2 Training results -->
       <div class="results-block">
-        <h3 class="results-subtitle">
-          <span class="result-icon">🌟</span>
-          v2: RSSM World Model Training Progression
-        </h3>
+        <h3 class="results-subtitle">v2: RSSM World Model Training Progression</h3>
         <p class="results-desc">
           4 epochs on 20 NPZ files (~16,000 native-resolution transitions). Batch size 64, sequence length 15. Reconstruction loss steadily decreases - the best checkpoint (epoch 4, val recon = 0.1003) demonstrates pixel-level world modeling at native Game Boy resolution.
         </p>
@@ -471,7 +508,7 @@
   </section>
 
   <!-- Architecture Overview -->
-  <section class="section section-dark" id="architecture">
+  <section class="section" id="architecture">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">Architecture</span>
@@ -540,7 +577,7 @@
   </section>
 
   <!-- Quick Start -->
-  <section class="section" id="quickstart">
+  <section class="section section-dark" id="quickstart">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">Get Started</span>
@@ -621,42 +658,38 @@ python legacy/v2/scripts/collect_data.py --episodes 20 --out-dir data</code></pr
   </section>
 
   <!-- Resources -->
-  <section class="section section-dark" id="resources">
+  <section class="section" id="resources">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">Resources</span>
         <h2 class="section-title">Models, Datasets &amp; References</h2>
       </div>
       <div class="resources-grid">
-        <a href="https://huggingface.co/xxxTEMPESTxxx/PokeDreamer" target="_blank" class="resource-card glass-card">
-          <div class="resource-icon">🤖</div>
+        <a href="https://huggingface.co/xxxTEMPESTxxx/PokeDreamer" target="_blank" rel="noopener" class="resource-card glass-card">
           <h3>Model Checkpoints</h3>
           <p>RSSM v2 best checkpoint (<code>best_world_model.pt</code>), v1 VAE and dynamics checkpoints - all on Hugging Face.</p>
           <span class="resource-link">HuggingFace Models →</span>
         </a>
-        <a href="https://huggingface.co/datasets/xxxTEMPESTxxx/PokeDreamer" target="_blank" class="resource-card glass-card">
-          <div class="resource-icon">📦</div>
+        <a href="https://huggingface.co/datasets/xxxTEMPESTxxx/PokeDreamer" target="_blank" rel="noopener" class="resource-card glass-card">
           <h3>Transition Dataset</h3>
           <p>20 NPZ files of native-resolution (160×144) gameplay transitions with full RAM state annotations. ~340MB total.</p>
           <span class="resource-link">HuggingFace Dataset →</span>
         </a>
-        <a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" class="resource-card glass-card">
-          <div class="resource-icon">💻</div>
+        <a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener" class="resource-card glass-card">
           <h3>Source Code</h3>
           <p>Full Python source - models, dataset loader, game state extractor, training scripts, and demo video generator.</p>
           <span class="resource-link">GitHub Repository →</span>
         </a>
         <a href="api.html" class="resource-card glass-card">
-          <div class="resource-icon">📚</div>
           <h3>Code Reference</h3>
           <p>Detailed documentation of every module: <code>models.py</code>, <code>dataset.py</code>, <code>game_state.py</code>, <code>ram_addresses.py</code>, and all scripts.</p>
           <span class="resource-link">API Docs →</span>
         </a>
       </div>
-      
+
       <!-- Citations -->
       <div class="citations glass-card">
-        <h3>📖 References &amp; Credits</h3>
+        <h3>References &amp; Credits</h3>
         <ul class="citation-list">
           <li>
             <span class="cite-tag">DreamerV2/V3</span>
@@ -664,15 +697,15 @@ python legacy/v2/scripts/collect_data.py --episodes 20 --out-dir data</code></pr
           </li>
           <li>
             <span class="cite-tag">PWhiddy PPO</span>
-            <span><a href="https://github.com/PWhiddy/PokemonRedExperiments" target="_blank">PokemonRedExperiments</a> - Used as the data collection policy for gathering gameplay transitions.</span>
+            <span><a href="https://github.com/PWhiddy/PokemonRedExperiments" target="_blank" rel="noopener">PokemonRedExperiments</a> - Used as the data collection policy for gathering gameplay transitions.</span>
           </li>
           <li>
             <span class="cite-tag">PyBoy</span>
-            <span><a href="https://github.com/Baekalfen/PyBoy" target="_blank">Baekalfen/PyBoy</a> - Game Boy emulator used for environment interaction and screen capture.</span>
+            <span><a href="https://github.com/Baekalfen/PyBoy" target="_blank" rel="noopener">Baekalfen/PyBoy</a> - Game Boy emulator used for environment interaction and screen capture.</span>
           </li>
           <li>
             <span class="cite-tag">DIAMOND</span>
-            <span><a href="https://diamond-wm.github.io/" target="_blank">DIAMOND</a> - Diffusion As a Model Of eNvironment Dreams. Long-term architectural reference point for v3.</span>
+            <span><a href="https://diamond-wm.github.io/" target="_blank" rel="noopener">DIAMOND</a> - Diffusion As a Model Of eNvironment Dreams. Long-term architectural reference point for v3.</span>
           </li>
         </ul>
       </div>
@@ -684,7 +717,8 @@ python legacy/v2/scripts/collect_data.py --episodes 20 --out-dir data</code></pr
     <div class="container">
       <div class="footer-content">
         <div class="footer-brand">
-          <span class="footer-logo">⚡ PokéDreamer</span>
+          <span class="footer-logo"><img src="assets/favicon.svg" alt="" width="32" height="32" />PokéDreamer</span>
+          <p class="footer-tagline">Dreams the game. Learns to walk in the dream. Plays for real.</p>
           <p>Model-Based RL in Pokémon Red - Research-grade, educational use only. No ROM files included.</p>
         </div>
         <div class="footer-links-grid">
@@ -695,34 +729,34 @@ python legacy/v2/scripts/collect_data.py --episodes 20 --out-dir data</code></pr
               <li><a href="v1.html">v1 - VAE+GRU</a></li>
               <li><a href="v2.html">v2 - RSSM</a></li>
               <li><a href="v3.html">v3 - Diffusion</a></li>
+              <li><a href="harness.html">Game Harness</a></li>
               <li><a href="api.html">Code Reference</a></li>
             </ul>
           </div>
           <div class="footer-col">
             <h4>Resources</h4>
             <ul>
-              <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank">Case Study</a></li>
-              <li><a href="https://huggingface.co/xxxTEMPESTxxx/PokeDreamer" target="_blank">HF Models</a></li>
-              <li><a href="https://huggingface.co/datasets/xxxTEMPESTxxx/PokeDreamer" target="_blank">HF Dataset</a></li>
-              <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank">GitHub</a></li>
+              <li><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener">Case Study</a></li>
+              <li><a href="https://huggingface.co/xxxTEMPESTxxx/PokeDreamer" target="_blank" rel="noopener">HF Models</a></li>
+              <li><a href="https://huggingface.co/datasets/xxxTEMPESTxxx/PokeDreamer" target="_blank" rel="noopener">HF Dataset</a></li>
+              <li><a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener">GitHub</a></li>
             </ul>
           </div>
           <div class="footer-col">
             <h4>Related</h4>
             <ul>
-              <li><a href="https://danijar.com/project/dreamerv3/" target="_blank">DreamerV3</a></li>
-              <li><a href="https://github.com/Baekalfen/PyBoy" target="_blank">PyBoy</a></li>
-              <li><a href="https://diamond-wm.github.io/" target="_blank">DIAMOND</a></li>
+              <li><a href="https://danijar.com/project/dreamerv3/" target="_blank" rel="noopener">DreamerV3</a></li>
+              <li><a href="https://github.com/Baekalfen/PyBoy" target="_blank" rel="noopener">PyBoy</a></li>
+              <li><a href="https://diamond-wm.github.io/" target="_blank" rel="noopener">DIAMOND</a></li>
             </ul>
           </div>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>By <a href="https://github.com/xoTEMPESTox" target="_blank">@xoTEMPESTox</a> · Research-grade project · Educational use only</p>
+        <p>By <a href="https://github.com/xoTEMPESTox" target="_blank" rel="noopener">@xoTEMPESTox</a> · Research-grade project · Educational use only</p>
+        <p><a href="https://priyanshusah.com/projects/pokedreamer-rl" target="_blank" rel="noopener">Case Study</a> · <a href="https://github.com/xoTEMPESTox/PokeDreamer" target="_blank" rel="noopener">GitHub</a></p>
       </div>
     </div>
   </footer>
-
-  <script src="assets/main.js?v=1.4"></script>
 </body>
 </html>
